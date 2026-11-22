@@ -41,7 +41,7 @@ def build(edition, output):
         assert report["edition"] == edition and report["menu"] and report["road_frames"] >= 3
         checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
         shutil.copy2(archive, output / archive.name)
-        (output / (archive.name + ".sha256")).write_text(f"{checksum}  {archive.name}\n")
+        (output / (archive.name + ".sha256")).write_bytes(f"{checksum}  {archive.name}\n".encode())
         print(report, checksum)
 
 

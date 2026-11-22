@@ -404,12 +404,19 @@ class Quiz():
 ################  Initialize font and color  ################
 time_font = pygame.font.Font("digital-7.ttf", 40) # The milometer font
 welcome_font = pygame.font.Font("Grindcore Records.otf", 100)
-start_font = pygame.font.SysFont("freesansbold.ttf", 100)
-retry_font = pygame.font.SysFont("freesansbold.ttf", 70)
+# The iOS runtime includes Pygame's default font. System discovery requires fc-list.
+def button_font(size):
+    if phone:
+        return pygame.font.Font(None, size)
+    return pygame.font.SysFont("freesansbold.ttf", size)
+
+
+start_font = button_font(100)
+retry_font = button_font(70)
 over_font = pygame.font.Font('Scary Font.ttf', 80)
 over_font_outline = pygame.font.Font('Scary Font.ttf', 85)
 score_font = pygame.font.Font('Scary Font.ttf', 40)
-direction_font = pygame.font.SysFont("freesansbold.ttf", 50)
+direction_font = button_font(50)
 
 slategrey = (112, 128, 144)
 lightgrey = (165, 175, 185)
