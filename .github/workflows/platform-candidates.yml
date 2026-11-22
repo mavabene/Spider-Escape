@@ -1,0 +1,45 @@
+name: Platform test candidates
+on:
+  push:
+    branches: [testing/platform-candidates]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [Original, '2.0.3']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: x64
+      - run: python -m pip install pygame==2.6.1 pyinstaller==6.16.0
+      - run: python Platforms/Windows/build.py "${{ matrix.edition }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Windows-${{ matrix.edition }}
+          path: build/testing/
+          if-no-files-found: error
+
+  iphone:
+    runs-on: macos-15
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [Original, '2.0.3']
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash Platforms/iPhone/test-runner.sh "${{ matrix.edition }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iPhone-${{ matrix.edition }}
+          path: build/testing/
+          if-no-files-found: error

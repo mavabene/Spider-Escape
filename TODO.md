@@ -14,6 +14,8 @@
 - [ ] Use A/S/D/W to steer the left car and Z to fire.
 - [ ] Make the left player’s car blue.
 
+- [ ] Add optional two-player iPhone play across two connected phones after the solo iPhone build is tested.
+
 ## Customization
 - [ ] Let players choose their car color before starting.
 - [ ] Add spider color variants, possibly by tinting the transparent spider artwork.

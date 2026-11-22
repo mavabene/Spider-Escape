@@ -1,5 +1,7 @@
 
+import os
 import sys
+from pathlib import Path
 import pygame
 import random
 from pygame.locals import *  # eg    K_UP, K_DOWN,K_LEFT,K_RIGHT,K_ESCAPE,KEYDOWN,QUIT
@@ -20,14 +22,24 @@ from pygame.locals import (
 
 ###################################### Change by Chufan ##########################
 # Initializing
+phone = None
+if sys.platform == 'ios' or os.environ.get('SPIDER_ESCAPE_PHONE_PREVIEW'):
+    from phone_controls import PhoneControls
+    phone = PhoneControls(has_weapon=False)
+os.chdir(Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent)))
+events = phone.events if phone else pygame.event.get
+present = phone.present if phone else pygame.display.flip
 pygame.init()
 clock = pygame.time.Clock()
 
 ######################################## Change end #############################################
 
 # play background jungle sounds (recorded in San Pancho, Mexico, 2021)
-mixer.music.load('Jungle.mp3')
-mixer.music.play(-1)
+try:
+    mixer.music.load('Jungle.mp3')
+    mixer.music.play(-1)
+except pygame.error:
+    pass
 
 # Define constants for the screen width and height
 DISPLAY_WIDTH = 1000
@@ -39,7 +51,7 @@ PLAYERSPEED = 2*GAMESPEED/3
 
 
 ################################### Change by Chufan #################################################
-screen = pygame.display.set_mode((DISPLAY_WIDTH, DISPLAY_HEIGHT))
+screen = (phone.screen if phone else pygame.display.set_mode)((DISPLAY_WIDTH, DISPLAY_HEIGHT))
 #Set Title and Icon for Game Window
 pygame.display.set_caption("Spanish Racing")
 icon = pygame.image.load('steering-wheel.png')   #import image of icon
@@ -375,7 +387,7 @@ class Quiz():
             screen.blit(quiz_text, (290, 32))
 
         # self.quiz_box.draw(self.screen)
-        # pygame.display.flip()
+        # present()
 
             if self.answer == self.engword:
                 CORRECT = True
@@ -413,6 +425,10 @@ grey = (64, 64, 64)
 
 ################ Function to create a button ###############################
 def create_button(x, y, width, height, hovercolor, defaultcolor):
+    if phone:
+        rect = pygame.Rect(x, y, width, height)
+        pygame.draw.rect(screen, defaultcolor, rect, border_radius=15)
+        return phone.tap is not None and rect.collidepoint(phone.tap)
     mouse = pygame.mouse.get_pos()
     #Mouse get pressed can run without an integer, but needs a 3 or 5 to indicate how many buttons
     click = pygame.mouse.get_pressed(3) 
@@ -427,15 +443,16 @@ def create_button(x, y, width, height, hovercolor, defaultcolor):
 def start_menu():
     global game_start_time
 
+    if phone: phone.enter("menu")
     game_start_time = None
 
     startText = welcome_font.render('Escape the Yucatan Jungle!', True, yellow)
     startbuttontext = start_font.render('START!', True, yellow)
     DirectionText = direction_font.render('Direction : Dodge spiders using', True, yellow)
-    DirectionText_2 = direction_font.render('arrow keys', True, yellow)
+    DirectionText_2 = direction_font.render('thumb pad' if phone else 'arrow keys', True, yellow)
     DirectionText_3 = direction_font.render('Be careful of poor visibility in the trees!', True, yellow)
     #DirectionText_4 = direction_font.render('- Visibility is poor!', True, yellow)
-    background = pygame.image.load('background.jpg')
+    background = pygame.image.load('background.JPG')
     right_arrow = pygame.image.load('right_arrow.png')
     up_arrow = pygame.transform.rotate(right_arrow, 90)
     left_arrow = pygame.transform.rotate(right_arrow, 180)
@@ -450,19 +467,19 @@ def start_menu():
         
 
         # cycle events and take actions:
-        for event in pygame.event.get():
+        for event in events():
             # Key pressed?
             if event.type == KEYDOWN:
                 if event.key == K_ESCAPE:  # ending game if escape pressed
                     running = False
                     pygame.quit()
-                    quit()
+                    sys.exit()
 
             # If window close button clicked:
             elif event.type == pygame.QUIT:
                 running = False
                 pygame.quit()
-                quit()
+                sys.exit()
 
         # Draw background
         screen.blit(background, (0, 0))
@@ -489,12 +506,12 @@ def start_menu():
         # When start button is pressed, jump to the game
         if start_button:
             game_start_time = pygame.time.get_ticks()
-            main()
+            return
             
         #Start Button Text
         
         
-        pygame.display.update()
+        present()
         clock.tick(15)
 
 ######################### Scoring ######################################################
@@ -514,13 +531,14 @@ def score():
     draw_rect_alpha(screen, (255, 255, 255, 100), (50, 25, 180, 50), 10) # Draw tranparent dashboard
     pygame.draw.rect(screen, blackish, (50, 22, 181, 56), 3, border_radius= 15)
     screen.blit(milometer, (15, 18))
-    pygame.display.update()
+    present()
 
 ######################## End Page #####################################################
 #Game Over
 
 def show_score():
     global game_start_time
+    if phone: phone.enter("result")
     over_text_outline = over_font_outline.render('SPIDER ATTACK!', True, dark_red)
     over_text = over_font.render('SPIDER ATTACK!', True, white)
     score = score_font.render('Traveled  ' + str(meter) + '  Meters', True, white)
@@ -532,19 +550,19 @@ def show_score():
     while running:
 
         # cycle events and take actions:
-        for event in pygame.event.get():
+        for event in events():
             # Key pressed?
             if event.type == KEYDOWN:
                 if event.key == K_ESCAPE:  # ending game if escape pressed
                     running = False
                     pygame.display.quit()
-                    quit()
+                    sys.exit()
 
             # If window close button clicked:
             elif event.type == pygame.QUIT:
                 running = False
                 pygame.display.quit()
-                quit()
+                sys.exit()
 
         #Draw start button
         retry_button = create_button(DISPLAY_WIDTH/2-165, (DISPLAY_HEIGHT)/2 + 130, 300, 90, red, dark_red)
@@ -553,18 +571,19 @@ def show_score():
         # When start button is pressed, jump to the game
         if retry_button:
             game_start_time = pygame.time.get_ticks()
-            main()
+            return
 
         screen.blit(over_text_outline, (150, 255))
         screen.blit(over_text, (170, 240))
         screen.blit(score, (DISPLAY_WIDTH/2-225, DISPLAY_HEIGHT/2 + 15))
-        pygame.display.update()
+        present()
         
     
 
 ########################################################## Change end ##########################################################################
 
 def main():
+    if phone: phone.enter("drive")
 
     global LEVEL, meter
 
@@ -624,7 +643,7 @@ def main():
         clock.tick(30)
 
         # Check for key presses
-        pressed_keys = pygame.key.get_pressed()
+        pressed_keys = (phone.pressed() if phone else pygame.key.get_pressed())
         player.update(pressed_keys)
 
         # Update the position of objects ----------------------------------------------------------UPDATE
@@ -655,23 +674,24 @@ def main():
 ################################################ Change end #################################################################
 
 ################################# Display the quiz #######################################################
+        if phone: phone.quiz = QUIZ and Quiz1.show
         if QUIZ:
             Quiz1.update()
 
         # cycle events and take actions:
-            for event in pygame.event.get():
+            for event in events():
                 # Key pressed?
                 if event.type == KEYDOWN:
                     if event.key == K_ESCAPE:  # ending game if escape pressed
                         running = False
                         pygame.display.quit()
-                        quit()
+                        sys.exit()
 
                 # If window close button clicked:
                 elif event.type == pygame.QUIT:
                     running = False
                     pygame.display.quit()
-                    quit()
+                    sys.exit()
 
                 # If it is time to add object:
                 elif event.type == AddObstacle:  # Add spiders if it's time
@@ -706,19 +726,19 @@ def main():
         else:
 
             CORRECT = False
-            for event in pygame.event.get():
+            for event in events():
                 # Key pressed?
                 if event.type == KEYDOWN:
                     if event.key == K_ESCAPE:  # ending game if escape pressed
                         running = False
                         pygame.display.quit()
-                        quit()
+                        sys.exit()
 
                 # If window close button clicked:
                 elif event.type == pygame.QUIT:
                     running = False
                     pygame.display.quit()
-                    quit()
+                    sys.exit()
 
                 # If it is time to add object:
                 elif event.type == AddObstacle:  # Add spiders if it's time
@@ -768,6 +788,7 @@ def main():
 
 
             show_score()
+            return
 
         # Leveling - keep track of and implement next levels
         LEVEL=LEVEL+1
@@ -852,37 +873,12 @@ def main():
                 width = 180
 
         # Display all updates
-        pygame.display.flip()
+        present()
 
 ################################### Change by Chufan #############################
 #if __name__ == "__main__":
 #    main()
-running = True
-
-while running:
-
-    # set framerate and speed of game to be consistent across platforms
-    clock.tick(30)
-    
-
-    # cycle events and take actions:
-    for event in pygame.event.get():
-        # Key pressed?
-        if event.type == KEYDOWN:
-            if event.key == K_ESCAPE:  # ending game if escape pressed
-                running = False
-                pygame.display.quit()
-                quit()
-
-        # If window close button clicked:
-        elif event.type == pygame.QUIT:
-            running = False
-            pygame.display.quit()
-            quit()
-                
+if __name__ == "__main__":
     start_menu()
-
-    pygame.display.update()
-    clock.tick(30)
-
-############################## Change by Chufan ######################################
+    while True:
+        main()

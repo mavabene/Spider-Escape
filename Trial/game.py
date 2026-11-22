@@ -4,15 +4,27 @@ from pathlib import Path
 import pygame as pg
 from rules import Options, CarState, COLORS
 
-if getattr(sys,'frozen',False): os.chdir(sys._MEIPASS)
+phone = None
+if sys.platform == 'ios' or os.environ.get('SPIDER_ESCAPE_PHONE_PREVIEW'):
+    from phone_controls import PhoneControls
+    phone = PhoneControls(has_weapon=True)
+
+if phone: os.chdir(Path(__file__).resolve().parent)
+elif getattr(sys,'frozen',False): os.chdir(sys._MEIPASS)
 else: os.chdir(Path(__file__).resolve().parent.parent/'Finalp6')
 pg.init(); W,H=1000,800
 PLAYFIELD_WIDTH = 1280
-screen=pg.display.set_mode((W,H)); pg.display.set_caption('Spider Escape 2.0.3')
+set_screen = phone.screen if phone else pg.display.set_mode
+events = phone.events if phone else pg.event.get
+present = phone.present if phone else pg.display.flip
+screen=set_screen((W,H)); pg.display.set_caption('Spider Escape 2.0.3')
 clock=pg.time.Clock(); font=pg.font.Font(None,30)
 try: pg.mixer.music.load('Jungle.mp3'); pg.mixer.music.play(-1)
 except pg.error: pass
-scores=Path.home()/'Library/Application Support/Spider Escape/trial_scores.json'
+data_dir = Path.home() / 'Library/Application Support'
+if sys.platform == 'win32':
+    data_dir = Path(os.environ.get('LOCALAPPDATA', Path.home() / 'AppData/Local'))
+scores = data_dir / 'Spider Escape' / 'trial_scores.json'
 try: best=json.loads(scores.read_text())
 except (OSError,ValueError): best={}
 if not isinstance(best, dict):
@@ -71,6 +83,8 @@ menu_gold = (222,192,100)
 start_rect = pg.Rect(350, 240, 300, 82)
 menu_rows = [pg.Rect(215 + 290*(i%2), 530 + 48*(i//2), 280, 42) for i in range(4)]
 
+phone_rows = [pg.Rect(215 + 290*i, 540, 280, 76) for i in range(2)]
+
 def draw_menu_scores():
     mode = 'two' if options.players == 2 else 'solo'
     last_run = best.get('last_run')
@@ -115,7 +129,9 @@ def draw_menu():
         f'C   {"Left" if options.players==2 else "Your"} car: {COLORS[coloridx[0]].title()}',
         f'V   Right car: {COLORS[coloridx[1]].title()}',
     ]
-    for rect,label in zip(menu_rows,rows):
+    if phone:
+        rows = ['Spanish quiz: ' + ('ON' if options.quiz_enabled else 'OFF'), 'Car: ' + COLORS[coloridx[0]].title()]
+    for rect,label in zip(phone_rows if phone else menu_rows,rows):
         color=(140,103,75) if rect.collidepoint(pg.mouse.get_pos()) else (87,62,47)
         pg.draw.rect(screen,color,rect,border_radius=8)
         pg.draw.rect(screen,(222,192,100),rect,1,border_radius=8)
@@ -124,19 +140,26 @@ def draw_menu():
               'Two players: left car uses WASD + Z',
               'Collect power-ups; zapper charges every 10 seconds',
               'Enter or click START to play   |   Esc to quit']
+    if phone:
+        controls = ['Steer with your left thumb', 'Tap Fire to zap or hold it to use flame']
     for i,label in enumerate(controls):
         rendered=menu_small.render(label,True,(255,238,180))
         screen.blit(rendered,rendered.get_rect(center=(W//2,640+i*25)))
 
 def menu():
     global screen
+    if phone: phone.enter("menu")
     if screen.get_size() != (W, H):
-        screen = pg.display.set_mode((W, H))
+        screen = set_screen((W, H))
     while True:
-        for e in pg.event.get():
+        for e in events():
             if e.type==pg.QUIT: return False
             if e.type==pg.MOUSEBUTTONDOWN and e.button==1:
                 if start_rect.collidepoint(e.pos): return True
+                if phone:
+                    if phone_rows[0].collidepoint(e.pos): options.spanish_quiz = not options.spanish_quiz
+                    if phone_rows[1].collidepoint(e.pos): coloridx[0] = (coloridx[0]+1) % len(COLORS)
+                    continue
                 if menu_rows[0].collidepoint(e.pos): options.players=3-options.players
                 elif menu_rows[1].collidepoint(e.pos): options.spanish_quiz=not options.spanish_quiz
                 elif menu_rows[2].collidepoint(e.pos): coloridx[0]=(coloridx[0]+1)%len(COLORS)
@@ -144,13 +167,13 @@ def menu():
             if e.type==pg.KEYDOWN:
                 if e.key==pg.K_ESCAPE:return False
                 if e.key==pg.K_1: options.players=1
-                if e.key==pg.K_2: options.players=2
+                if not phone and e.key==pg.K_2: options.players=2
                 if e.key==pg.K_q: options.spanish_quiz=not options.spanish_quiz
                 if e.key==pg.K_c: coloridx[0]=(coloridx[0]+1)%len(COLORS)
                 if e.key==pg.K_v: coloridx[1]=(coloridx[1]+1)%len(COLORS)
                 if e.key in (pg.K_RETURN,pg.K_SPACE): return True
         draw_menu()
-        pg.display.flip();clock.tick(30)
+        present();clock.tick(30)
 
 SPIDER_MIN_SCALE = 0.5
 SPIDER_MAX_SCALE = 1.5
@@ -474,6 +497,7 @@ def recharge_zapper(cars, now, next_charge):
 
 
 def hold_final_frame(score, collision):
+    if phone: phone.enter("result")
     label = pg.font.Font(None, 104).render(f'Final score  {score} m', True, (255, 239, 196))
     label.set_alpha(132)
     position = label.get_rect(center=screen.get_rect().center)
@@ -484,11 +508,11 @@ def hold_final_frame(score, collision):
             position.top = collision.bottom + 16
     position.clamp_ip(screen.get_rect())
     screen.blit(label, position)
-    pg.display.flip()
+    present()
 
     deadline = pg.time.get_ticks() + 5000
     while pg.time.get_ticks() < deadline:
-        if any(event.type == pg.QUIT for event in pg.event.get()):
+        if any(event.type == pg.QUIT for event in events()):
             return False
         clock.tick(30)
     return True
@@ -496,9 +520,10 @@ def hold_final_frame(score, collision):
 
 def play():
     global screen
+    if phone: phone.enter("drive")
     width = PLAYFIELD_WIDTH
     if screen.get_size() != (width, H):
-        screen = pg.display.set_mode((width, H))
+        screen = set_screen((width, H))
     cars = [car(0, width * 35 // 100 if options.players == 2 else width // 2)]
     if options.players == 2:
         cars.append(car(1, width * 65 // 100))
@@ -520,7 +545,7 @@ def play():
     running=True
     while running:
         dt=min(clock.tick(30),80); now=pg.time.get_ticks(); frame+=1; score+=0.5; level=int(score//250)+1
-        for e in pg.event.get():
+        for e in events():
             if e.type==pg.QUIT: return False
             if e.type!=pg.KEYDOWN: continue
             if e.key==pg.K_ESCAPE:
@@ -543,7 +568,7 @@ def play():
                         shots.append(pg.Rect(c['rect'].centerx-4,c['rect'].top-14,8,18))
         if not running: break
         next_charge=recharge_zapper(cars,now,next_charge)
-        keys=pg.key.get_pressed()
+        keys=phone.pressed() if phone else pg.key.get_pressed()
         for i,c in enumerate(cars):
             if not c['alive']:continue
             controls=(pg.K_w,pg.K_s,pg.K_a,pg.K_d) if options.players==2 and i==0 else (pg.K_UP,pg.K_DOWN,pg.K_LEFT,pg.K_RIGHT)
@@ -673,6 +698,7 @@ def play():
             draw_fuel_gauge(c['state'], gauge_x, player_number)
         text(f'{int(score)} m   Level {level}',10,10)
         text(f'Next shot: {max(0,math.ceil((next_charge-now)/1000))}s',width-190,10)
+        if phone: phone.quiz = quiz is not None
         if quiz and crash_car is None:
             quiz_left = (width - 500) // 2
             pg.draw.rect(screen,(45,45,45),(quiz_left,15,500,115),border_radius=8)
@@ -681,7 +707,7 @@ def play():
         if crash_area is not None:
             persist(mode, int(score), result)
             return hold_final_frame(int(score), crash_area)
-        pg.display.flip()
+        present()
     persist(mode, int(score), result)
     return True
 
