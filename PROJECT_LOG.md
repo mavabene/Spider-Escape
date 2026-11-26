@@ -56,3 +56,11 @@ Archived the read-only release ZIP in iCloud Distribution and recorded its SHA-2
 The zapper fires a flickering, branching blue-white arc. Flamethrower pickups spawn twice as often as in 2.0.2 and give two seconds of fuel each. Built the versioned Mac app in `Trial` and stored the signed ZIP in iCloud Distribution. Arc rendering, pickup odds and fuel, packaged startup, bundle version, signature, and the archive checksum were verified.
 
 **Next step / open issues** Play-test the 2.0.3 trial interactively on both Macs.
+
+## 2026-11-26 12:13 PST
+
+**TL;DR** Recorded the local checkout migration and published iPhone/Windows platform candidates.
+
+The active checkout is local and tracks testing/platform-candidates. Existing commits 1e070b5 and 671bd04 add platform builders, solo phone controls, smoke-test support, a bundled iPhone menu font, and portable checksums. Shared Distribution and Testing files stay in iCloud. This update records the published source state without rebuilding platform apps.
+
+**Next step / open issues** Play-test candidates on physical iPhone and Windows devices; sync the testing branch on the other Mac before continuing platform work.
