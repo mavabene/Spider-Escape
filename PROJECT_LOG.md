@@ -72,3 +72,11 @@ The active checkout is local and tracks testing/platform-candidates. Existing co
 Verified that the comment preserves the Python syntax tree. The verified Original and 2.0.3 test packages from revision `671bd04` are available in iCloud Testing.
 
 **Next step / open issues** Run Sync on JamGrayPro to receive the comment. Physical-device playtesting remains open.
+
+## 2026-11-29 10:00 PST
+
+**TL;DR** Replaced the Jam-Air handoff comment in the iPhone controls with `# test1`.
+
+Verified that the comment-only source change preserves the Python syntax tree.
+
+**Next step / open issues** Verify that Jam-Air receives `# test1` after syncing. Physical-device play-testing remains open.
