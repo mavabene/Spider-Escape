@@ -80,3 +80,11 @@ Verified that the comment preserves the Python syntax tree. The verified Origina
 Verified that the comment-only source change preserves the Python syntax tree.
 
 **Next step / open issues** Verify that Jam-Air receives `# test1` after syncing. Physical-device play-testing remains open.
+
+## 2026-11-29 10:07 PST
+
+**TL;DR** Removed `# test1` from the shared iPhone controls after both Macs verified the transfer.
+
+Verified that the Python syntax tree is identical after the removal.
+
+**Next step / open issues** Sync JamGrayPro to receive the cleanup. Physical-device playtesting remains open.

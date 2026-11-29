@@ -1,5 +1,4 @@
 """Landscape presentation and touch input shared by both iPhone editions."""
-# test1
 import os
 from collections import defaultdict
 
